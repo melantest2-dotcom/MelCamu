@@ -191,7 +191,8 @@ export function ImportDialog({ onClose, onDone }) {
     >
       {result ? (
         <div className="backup-summary">
-          <strong className="ok-text">{t('backup.imported', { n: result.imported })}</strong>
+          <strong className={result.imported ? 'ok-text' : 'warn-text'}>{result.imported ? t('backup.imported', { n: result.imported }) : t('backup.importedNone')}</strong>
+          {result.restored?.length > 0 && <p className="small">{t('backup.restored', { names: result.restored.join(', ') })}</p>}
           <p className="small">{t('backup.importedExtra', { proxies: result.proxies, extensions: result.extensions, folders: result.folders })}</p>
           {result.skipped.length > 0 && <p className="muted small">{t('backup.skipped', { names: result.skipped.join(', ') })}</p>}
           <p className="small">{t('backup.afterImport')}</p>

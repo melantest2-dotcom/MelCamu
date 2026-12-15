@@ -104,3 +104,19 @@ test('exportar solo los perfiles elegidos', async () => {
   assert.equal(c.store.data.profiles[0].name, 'Tienda');
   assert.equal(imp.proxies, 0); // el proxy era del otro perfil
 });
+
+test('importar recupera perfiles que estaban en la papelera (y deja los activos)', async () => {
+  const s = service(B);
+  await s.trashProfile(p1.id); // como el usuario: exporta, manda a la papelera, importa
+  process.env.MELCAMU_DATA_DIR = B;
+  fs.writeFileSync(path.join(profileDataDir(p1.id), 'cookies.sqlite'), 'cookies viejas');
+  const r = await s.importBackup({ file, password: 'una clave larga' });
+  assert.equal(r.imported, 1);
+  assert.deepEqual(r.restored, ['Ads Cliente A']);
+  assert.deepEqual(r.skipped, ['Tienda']);
+  const back = s.getProfile(p1.id);
+  assert.equal(back.deletedAt, undefined);
+  assert.equal(s.store.data.profiles.filter((p) => p.id === p1.id).length, 1);
+  process.env.MELCAMU_DATA_DIR = B;
+  assert.equal(fs.readFileSync(path.join(profileDataDir(p1.id), 'cookies.sqlite'), 'utf8'), 'cookies de Ads Cliente A');
+});

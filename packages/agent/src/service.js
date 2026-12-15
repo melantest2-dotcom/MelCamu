@@ -686,8 +686,9 @@ export class Service {
   }
 
   /**
-   * Importa una copia. Los perfiles que ya existen en este equipo (mismo id) no se tocan; los demás
-   * se añaden con sus datos, proxies, carpetas y extensiones.
+   * Importa una copia. Los perfiles activos que ya existen en este equipo (mismo id) no se tocan; los
+   * que están en la papelera se sustituyen por los de la copia; los demás se añaden con sus datos,
+   * proxies, carpetas y extensiones.
    */
   async importBackup({ file, password }) {
     if (!file || !path.isAbsolute(String(file))) throw httpError(400, 'Elige el archivo de la copia');
@@ -716,13 +717,19 @@ export class Service {
       const newFolders = (manifest.folders || []).filter((f) => !have(d.folders, f.id));
       const imported = [];
       const skipped = [];
+      const restored = [];
       for (const p of manifest.profiles || []) {
-        if (have(d.profiles, p.id)) {
+        const existing = d.profiles.find((x) => x.id === p.id);
+        // Activo en este equipo: no se pisa (podría tener datos más nuevos).
+        if (existing && !existing.deletedAt) {
           skipped.push(p.name);
           continue;
         }
-        imported.push({ ...p, extensionIds: (p.extensionIds || []).map((id) => extMap[id]).filter(Boolean), cloud: undefined, lastOpenedAt: p.lastOpenedAt || null });
+        // En la papelera: se sustituye por el de la copia (es lo que se quiere recuperar).
+        if (existing) restored.push(p.name);
+        imported.push({ ...p, extensionIds: (p.extensionIds || []).map((id) => extMap[id]).filter(Boolean), cloud: undefined, deletedAt: undefined, lastOpenedAt: p.lastOpenedAt || null });
       }
+      const replaceIds = new Set(imported.map((p) => p.id));
       // Archivos primero (si algo falla, la base de datos queda como estaba).
       for (const e of newExts) moveDir(path.join(staging, 'extensions', e.id), extensionDir(e.id));
       for (const p of imported) moveDir(path.join(staging, 'profiles', p.id), profileDataDir(p.id));
@@ -730,10 +737,11 @@ export class Service {
         db.extensions.push(...newExts);
         db.proxies.push(...newProxies);
         db.folders.push(...newFolders);
+        db.profiles = db.profiles.filter((p) => !replaceIds.has(p.id));
         db.profiles.push(...imported);
       });
-      await this.store.log('backup.import', {}, { profiles: imported.length, skipped: skipped.length });
-      return { imported: imported.length, skipped, proxies: newProxies.length, extensions: newExts.length, folders: newFolders.length };
+      await this.store.log('backup.import', {}, { profiles: imported.length, restored: restored.length, skipped: skipped.length });
+      return { imported: imported.length, restored, skipped, proxies: newProxies.length, extensions: newExts.length, folders: newFolders.length };
     } finally {
       fs.rmSync(staging, { recursive: true, force: true });
     }
