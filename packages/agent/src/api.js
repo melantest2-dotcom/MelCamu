@@ -73,6 +73,12 @@ export function createApi(service, { apiKey }) {
   route('POST', '/proxies/:id/check', ({ params }) => s.checkProxy(params.id));
   route('POST', '/proxies/:id/rotate', ({ params }) => s.rotateProxy(params.id));
 
+  // Copia para llevar los perfiles a otro equipo
+  route('GET', '/backup/info', () => s.backupInfo());
+  route('POST', '/backup/export', ({ body }) => s.exportBackup(body));
+  route('POST', '/backup/header', ({ body }) => s.backupHeader(body));
+  route('POST', '/backup/import', ({ body }) => s.importBackup(body));
+
   // Extensiones (complementos de Firefox)
   route('GET', '/extensions', () => s.listExtensions());
   route('POST', '/extensions', ({ body }) => s.installExtension(body));

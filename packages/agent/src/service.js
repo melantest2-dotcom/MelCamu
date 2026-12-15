@@ -8,6 +8,8 @@ import { parseCookies, toJson, toNetscape } from './cookies.js';
 import { httpError } from './launcher.js';
 import { unpackXpi, removeExtensionFiles } from './extensions.js';
 import { CATALOG, resolveXpiUrl, downloadXpi } from './catalog.js';
+import { writeBackup, extractBackup, readBackupHeader, listFiles } from './backup.js';
+import { extensionDir } from './extensions.js';
 import path from 'node:path';
 import { dataDir } from './paths.js';
 import { PRESETS, cleanPurpose, cleanBookmarks, profileBookmarks, profileAdblock } from './presets.js';
@@ -16,6 +18,21 @@ const COLORS = ['#e5484d', '#f76b15', '#ffc53d', '#46a758', '#12a594', '#0090ff'
 const MAX_BULK = 1000;
 
 /** Enlace del proveedor para cambiar la IP (proxies móviles/rotativos): solo http(s). */
+/** Mueve una carpeta (reemplaza lo que hubiera en el destino, que no está en la base de datos). */
+function moveDir(from, to) {
+  if (!fs.existsSync(from)) {
+    fs.mkdirSync(to, { recursive: true });
+    return;
+  }
+  fs.rmSync(to, { recursive: true, force: true });
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  try {
+    fs.renameSync(from, to);
+  } catch {
+    fs.cpSync(from, to, { recursive: true });
+  }
+}
+
 function cleanRotateUrl(v) {
   const text = String(v || '').trim();
   if (!text) return '';
@@ -585,6 +602,134 @@ export class Service {
       if (p) p.status = status;
     });
     return status;
+  }
+
+  // ---------- copia para llevar a otro equipo ----------
+
+  /** Perfiles que entran en una copia: los locales que no están en la papelera (los de la nube ya viajan por la nube). */
+  #backupProfiles(profileIds) {
+    const all = this.store.data.profiles.filter((p) => !p.deletedAt && !p.cloud);
+    if (!profileIds?.length) return all;
+    const want = new Set(profileIds);
+    return all.filter((p) => want.has(p.id));
+  }
+
+  /** Resumen antes de exportar: cuántos perfiles, cuáles están abiertos y cuánto ocupan. */
+  backupInfo() {
+    const profiles = this.#backupProfiles();
+    let bytes = 0;
+    for (const p of profiles) for (const f of listFiles(profileDataDir(p.id))) bytes += fs.statSync(path.join(profileDataDir(p.id), f)).size;
+    return {
+      profiles: profiles.length,
+      running: profiles.filter((p) => this.launcher.status(p.id) !== 'stopped').map((p) => p.name),
+      bytes,
+    };
+  }
+
+  /**
+   * Exporta perfiles (todos si no se indica) tal cual, con sus proxies, carpetas y extensiones, a
+   * un archivo cifrado con contraseña. Los perfiles tienen que estar cerrados: con la ventana
+   * abierta Firefox está escribiendo cookies y sesiones y la copia saldría a medias.
+   */
+  async exportBackup({ file, password, profileIds }) {
+    if (!file || !path.isAbsolute(String(file))) throw httpError(400, 'Elige dónde guardar la copia');
+    const profiles = this.#backupProfiles(profileIds);
+    if (!profiles.length) throw httpError(400, 'No hay perfiles para exportar');
+    const open = profiles.filter((p) => this.launcher.status(p.id) !== 'stopped');
+    if (open.length) throw httpError(409, `Cierra estos perfiles antes de exportar: ${open.map((p) => p.name).join(', ')}`);
+
+    const d = this.store.data;
+    const proxyIds = new Set(profiles.map((p) => p.proxyId).filter(Boolean));
+    const folderIds = new Set(profiles.map((p) => p.folderId).filter(Boolean));
+    const extIds = new Set([...profiles.flatMap((p) => p.extensionIds || []), ...d.extensions.filter((e) => e.allProfiles).map((e) => e.id)]);
+    const manifest = {
+      app: 'MelCamu7',
+      exportedAt: now(),
+      profiles,
+      proxies: d.proxies.filter((p) => proxyIds.has(p.id)),
+      folders: d.folders.filter((f) => folderIds.has(f.id)),
+      extensions: d.extensions.filter((e) => extIds.has(e.id)),
+    };
+    const items = [{ name: 'manifest.json', buffer: Buffer.from(JSON.stringify(manifest)) }];
+    for (const p of profiles) {
+      const dir = profileDataDir(p.id);
+      for (const f of listFiles(dir)) items.push({ name: `profiles/${p.id}/${f}`, file: path.join(dir, f) });
+    }
+    for (const e of manifest.extensions) {
+      const dir = extensionDir(e.id);
+      for (const f of listFiles(dir)) items.push({ name: `extensions/${e.id}/${f}`, file: path.join(dir, f) });
+    }
+    try {
+      const bytes = await writeBackup(String(file), password, items, { profiles: profiles.length });
+      await this.store.log('backup.export', {}, { profiles: profiles.length, bytes });
+      return { file: String(file), bytes, profiles: profiles.length };
+    } catch (e) {
+      throw httpError(e.status || 400, e.message);
+    }
+  }
+
+  /** Lee la cabecera de una copia sin descifrarla (para mostrar qué trae antes de pedir la contraseña). */
+  backupHeader({ file }) {
+    try {
+      const { header } = readBackupHeader(String(file));
+      return { createdAt: header.createdAt, profiles: header.profiles };
+    } catch (e) {
+      throw httpError(400, e.message);
+    }
+  }
+
+  /**
+   * Importa una copia. Los perfiles que ya existen en este equipo (mismo id) no se tocan; los demás
+   * se añaden con sus datos, proxies, carpetas y extensiones.
+   */
+  async importBackup({ file, password }) {
+    if (!file || !path.isAbsolute(String(file))) throw httpError(400, 'Elige el archivo de la copia');
+    const staging = path.join(dataDir(), 'runtime', `import-${newId()}`);
+    let manifest;
+    try {
+      ({ manifest } = await extractBackup(String(file), password, staging));
+    } catch (e) {
+      throw httpError(400, e.message);
+    }
+    try {
+      const d = this.store.data;
+      const have = (list, id) => list.some((x) => x.id === id);
+      // Extensiones: si ya está la misma (por id o por id de Gecko) se usa la de aquí.
+      const extMap = {};
+      const newExts = [];
+      for (const e of manifest.extensions || []) {
+        const same = d.extensions.find((x) => x.id === e.id || (e.geckoId && x.geckoId === e.geckoId));
+        if (same) extMap[e.id] = same.id;
+        else {
+          extMap[e.id] = e.id;
+          newExts.push(e);
+        }
+      }
+      const newProxies = (manifest.proxies || []).filter((p) => !have(d.proxies, p.id));
+      const newFolders = (manifest.folders || []).filter((f) => !have(d.folders, f.id));
+      const imported = [];
+      const skipped = [];
+      for (const p of manifest.profiles || []) {
+        if (have(d.profiles, p.id)) {
+          skipped.push(p.name);
+          continue;
+        }
+        imported.push({ ...p, extensionIds: (p.extensionIds || []).map((id) => extMap[id]).filter(Boolean), cloud: undefined, lastOpenedAt: p.lastOpenedAt || null });
+      }
+      // Archivos primero (si algo falla, la base de datos queda como estaba).
+      for (const e of newExts) moveDir(path.join(staging, 'extensions', e.id), extensionDir(e.id));
+      for (const p of imported) moveDir(path.join(staging, 'profiles', p.id), profileDataDir(p.id));
+      await this.store.mutate((db) => {
+        db.extensions.push(...newExts);
+        db.proxies.push(...newProxies);
+        db.folders.push(...newFolders);
+        db.profiles.push(...imported);
+      });
+      await this.store.log('backup.import', {}, { profiles: imported.length, skipped: skipped.length });
+      return { imported: imported.length, skipped, proxies: newProxies.length, extensions: newExts.length, folders: newFolders.length };
+    } finally {
+      fs.rmSync(staging, { recursive: true, force: true });
+    }
   }
 
   // ---------- extensiones ----------

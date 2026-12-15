@@ -3,6 +3,7 @@ import { api } from './api.js';
 import { useI18n } from './i18n.js';
 import { useAction, StatusBadge, formatDate } from './ui.jsx';
 import { Icon, ProfileMark } from './icons.jsx';
+import { ExportDialog, ImportDialog } from './Backup.jsx';
 
 const RECENT = 6;
 
@@ -12,6 +13,7 @@ export function Home({ profiles, proxies, cloud, space, workspace, go, reload })
   const run = useAction();
   const [q, setQ] = useState('');
   const [pending, setPending] = useState(new Set());
+  const [backup, setBackup] = useState(null); // 'export' | 'import'
 
   const running = profiles.filter((p) => p.status === 'running').length;
   const social = profiles.filter((p) => p.purpose && p.purpose !== 'general').length;
@@ -48,6 +50,8 @@ export function Home({ profiles, proxies, cloud, space, workspace, go, reload })
     { icon: 'layersPlus', label: t('home.actBulk'), onClick: () => go('profiles', { kind: 'bulk' }) },
     { icon: 'proxies', label: t('home.actProxies'), onClick: () => go('proxies') },
     { icon: 'extensions', label: t('home.actExtensions'), onClick: () => go('extensions') },
+    { icon: 'download', label: t('home.actImport'), onClick: () => setBackup('import') },
+    { icon: 'upload', label: t('home.actExport'), onClick: () => setBackup('export') },
   ];
 
   return (
@@ -190,6 +194,8 @@ export function Home({ profiles, proxies, cloud, space, workspace, go, reload })
           </div>
         </div>
       </div>
+      {backup === 'export' && <ExportDialog onClose={() => setBackup(null)} />}
+      {backup === 'import' && <ImportDialog onClose={() => setBackup(null)} onDone={reload} />}
     </section>
   );
 }

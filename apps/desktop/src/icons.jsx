@@ -18,6 +18,8 @@ const PATHS = {
   window: 'M3.5 5h17v14h-17zM3.5 9h17M6.5 7h.01M9 7h.01',
   facebook: 'M14 8h3V4.5h-3a4 4 0 0 0-4 4V11H7.5v3.5H10V21h3.5v-6.5H16l.5-3.5h-3V8.5A.5.5 0 0 1 14 8Z',
   shield: 'M12 3 4.5 6v5.5c0 4.5 3.2 8.3 7.5 9.5 4.3-1.2 7.5-5 7.5-9.5V6L12 3Z',
+  download: 'M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14',
+  upload: 'M12 15.5V4.5m0 0L7.5 9M12 4.5 16.5 9M5 19.5h14',
 };
 
 export function Icon({ name, size = 18, className = '' }) {

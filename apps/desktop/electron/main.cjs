@@ -158,6 +158,16 @@ ipcMain.handle('file:openBinary', async (_e, { filters } = {}) => {
   return { name: path.basename(filePaths[0]), base64: fs.readFileSync(filePaths[0]).toString('base64') };
 });
 
+// Solo la ruta elegida: el archivo lo escribe o lee el agente por partes (las copias pesan GB).
+ipcMain.handle('file:savePath', async (_e, { defaultPath, filters } = {}) => {
+  const { canceled, filePath } = await dialog.showSaveDialog(win, { defaultPath, filters });
+  return canceled || !filePath ? null : filePath;
+});
+ipcMain.handle('file:openPath', async (_e, { filters } = {}) => {
+  const { canceled, filePaths } = await dialog.showOpenDialog(win, { properties: ['openFile'], filters });
+  return canceled || !filePaths[0] ? null : filePaths[0];
+});
+
 // Otra carpeta de datos (MELCAMU_DATA_DIR) es otra instalación: su propia copia de la app.
 if (process.env.MELCAMU_DATA_DIR) app.setPath('userData', path.join(process.env.MELCAMU_DATA_DIR, 'electron'));
 
