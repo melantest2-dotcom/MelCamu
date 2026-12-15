@@ -614,16 +614,22 @@ export class Service {
     return all.filter((p) => want.has(p.id));
   }
 
-  /** Resumen antes de exportar: cuántos perfiles, cuáles están abiertos y cuánto ocupan. */
+  /** Lista para elegir qué exportar: cada perfil local con su tamaño y si está abierto. */
   backupInfo() {
-    const profiles = this.#backupProfiles();
-    let bytes = 0;
-    for (const p of profiles) for (const f of listFiles(profileDataDir(p.id))) bytes += fs.statSync(path.join(profileDataDir(p.id), f)).size;
-    return {
-      profiles: profiles.length,
-      running: profiles.filter((p) => this.launcher.status(p.id) !== 'stopped').map((p) => p.name),
-      bytes,
-    };
+    const profiles = this.#backupProfiles().map((p) => {
+      const dir = profileDataDir(p.id);
+      let bytes = 0;
+      for (const f of listFiles(dir)) {
+        try {
+          bytes += fs.statSync(path.join(dir, f)).size;
+        } catch {
+          /* desapareció mientras se contaba */
+        }
+      }
+      const v = this.view(p);
+      return { id: p.id, name: p.name, purpose: v.purpose, color: p.color, tags: p.tags || [], bytes, running: this.launcher.status(p.id) !== 'stopped' };
+    });
+    return { profiles, bytes: profiles.reduce((a, p) => a + p.bytes, 0) };
   }
 
   /**
@@ -633,6 +639,7 @@ export class Service {
    */
   async exportBackup({ file, password, profileIds }) {
     if (!file || !path.isAbsolute(String(file))) throw httpError(400, 'Elige dónde guardar la copia');
+    if (Array.isArray(profileIds) && !profileIds.length) throw httpError(400, 'Elige al menos un perfil');
     const profiles = this.#backupProfiles(profileIds);
     if (!profiles.length) throw httpError(400, 'No hay perfiles para exportar');
     const open = profiles.filter((p) => this.launcher.status(p.id) !== 'stopped');

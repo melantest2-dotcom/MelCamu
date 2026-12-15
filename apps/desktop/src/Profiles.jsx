@@ -5,6 +5,7 @@ import { useI18n } from './i18n.js';
 import { Menu, StatusBadge, useAction, useToast, osLabel, formatDate, copy, Modal } from './ui.jsx';
 import { BulkForm } from './ProfileForm.jsx';
 import { ProfileForm } from './ProfileEditor.jsx';
+import { ExportDialog } from './Backup.jsx';
 
 export function Profiles({ profiles, folders, proxies, extensions, folderFilter, space, workspace, workspaces, cloud, reload, pull, intent }) {
   const { t, lang } = useI18n();
@@ -17,6 +18,7 @@ export function Profiles({ profiles, folders, proxies, extensions, folderFilter,
   const [pending, setPending] = useState(new Set());
   const [moveOpen, setMoveOpen] = useState(null); // 'folder' | 'proxy'
   const [uploading, setUploading] = useState(null); // perfil local a subir a la nube
+  const [exporting, setExporting] = useState(null); // ids de perfiles a exportar a archivo
   // Pedido desde Inicio: abrir «nuevo perfil», «crear en lote» o buscar.
   useEffect(() => {
     if (!intent) return;
@@ -122,6 +124,7 @@ export function Profiles({ profiles, folders, proxies, extensions, folderFilter,
       disabled: p.status !== 'stopped',
       onClick: async () => (await run(() => api.regenerate(p.id), t('action.newFingerprint'))) && reload(),
     },
+    ...(p.cloud ? [] : [{ label: t('action.exportProfile'), onClick: () => setExporting([p.id]) }]),
     { label: t('action.delete'), danger: true, onClick: async () => (await run(() => api.trashProfile(p.id))) && reload() },
   ];
 
@@ -157,6 +160,9 @@ export function Profiles({ profiles, folders, proxies, extensions, folderFilter,
           </button>
           <button className="btn btn-small" onClick={() => setMoveOpen('proxy')}>
             {t('action.setProxy')}
+          </button>
+          <button className="btn btn-small" disabled={!selectedList.some((p) => !p.cloud)} onClick={() => setExporting(selectedList.filter((p) => !p.cloud).map((p) => p.id))}>
+            {t('action.exportShort')}
           </button>
           <button
             className="btn btn-small btn-danger"
@@ -322,6 +328,7 @@ export function Profiles({ profiles, folders, proxies, extensions, folderFilter,
           }}
         />
       )}
+      {exporting && <ExportDialog initialIds={exporting} onClose={() => setExporting(null)} />}
     </section>
   );
 }

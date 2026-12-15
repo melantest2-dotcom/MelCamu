@@ -42,8 +42,8 @@ test('exportar: perfiles tal cual (sin cachés), con proxy, carpeta y extensión
     fs.writeFileSync(path.join(dir, 'cache2', 'entries', 'x'), 'caché');
   }
   const info = s.backupInfo();
-  assert.equal(info.profiles, 2);
-  assert.deepEqual(info.running, []);
+  assert.equal(info.profiles.length, 2);
+  assert.ok(info.profiles.every((p) => !p.running && p.bytes > big.length));
   file = path.join(A, 'mis-perfiles.melcamu');
   const r = await s.exportBackup({ file, password: 'una clave larga' });
   assert.equal(r.profiles, 2);
@@ -89,4 +89,18 @@ test('importar en otro equipo: mismos perfiles, sesiones y datos; sin cachés', 
   assert.equal(again.imported, 0);
   assert.equal(again.skipped.length, 2);
   assert.equal(s.store.data.profiles.length, 2);
+});
+
+test('exportar solo los perfiles elegidos', async () => {
+  const s = service(A);
+  const one = path.join(A, 'uno.melcamu');
+  await assert.rejects(s.exportBackup({ file: one, password: 'una clave larga', profileIds: [] }), /al menos un perfil/);
+  const r = await s.exportBackup({ file: one, password: 'una clave larga', profileIds: [p2.id] });
+  assert.equal(r.profiles, 1);
+  const C = tmp('melcamu-pcC-');
+  const c = service(C);
+  const imp = await c.importBackup({ file: one, password: 'una clave larga' });
+  assert.equal(imp.imported, 1);
+  assert.equal(c.store.data.profiles[0].name, 'Tienda');
+  assert.equal(imp.proxies, 0); // el proxy era del otro perfil
 });

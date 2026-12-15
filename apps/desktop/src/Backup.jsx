@@ -2,36 +2,70 @@ import { useEffect, useState } from 'react';
 import { api } from './api.js';
 import { useI18n } from './i18n.js';
 import { Modal, Field, useAction, useToast } from './ui.jsx';
+import { ProfileMark } from './icons.jsx';
 
 const FILTERS = [{ name: 'Copia de MelCamu7', extensions: ['melcamu'] }];
 const MIN = 8;
 
 const size = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(b / 1e6))} MB`);
 
-/** Exportar todos los perfiles a un archivo cifrado, para llevarlos a otro equipo. */
-export function ExportDialog({ onClose }) {
+/**
+ * Exportar perfiles a un archivo cifrado, para llevarlos a otro equipo. Se eligen cuáles (todos
+ * marcados por defecto, o solo `initialIds` si se abre desde un perfil).
+ */
+export function ExportDialog({ onClose, initialIds = null }) {
   const { t } = useI18n();
   const run = useAction();
   const toast = useToast();
   const [info, setInfo] = useState(null);
+  const [chosen, setChosen] = useState(new Set());
+  const [q, setQ] = useState('');
   const [pass, setPass] = useState('');
   const [pass2, setPass2] = useState('');
   const [busy, setBusy] = useState(false);
-  const load = () => api.backupInfo().then(setInfo).catch(() => setInfo(null));
+  const load = (first) =>
+    api
+      .backupInfo()
+      .then((r) => {
+        setInfo(r);
+        if (first) setChosen(new Set(initialIds || r.profiles.map((p) => p.id)));
+      })
+      .catch(() => setInfo(null));
   useEffect(() => {
-    load();
+    load(true);
   }, []);
 
-  const ok = pass.length >= MIN && pass === pass2 && info?.profiles > 0 && !info?.running.length;
+  const list = info?.profiles || [];
+  const needle = q.trim().toLowerCase();
+  const visible = list.filter((p) => !needle || `${p.name} ${p.tags.join(' ')}`.toLowerCase().includes(needle));
+  const allOn = visible.length > 0 && visible.every((p) => chosen.has(p.id));
+  const selected = list.filter((p) => chosen.has(p.id));
+  const running = selected.filter((p) => p.running);
+  const bytes = selected.reduce((a, p) => a + p.bytes, 0);
+  const toggle = (id) =>
+    setChosen((s) => {
+      const n = new Set(s);
+      n.has(id) ? n.delete(id) : n.add(id);
+      return n;
+    });
+  const toggleAll = () =>
+    setChosen((s) => {
+      const n = new Set(s);
+      for (const p of visible) allOn ? n.delete(p.id) : n.add(p.id);
+      return n;
+    });
+
+  const ok = pass.length >= MIN && pass === pass2 && selected.length > 0 && !running.length;
   const go = async () => {
     const stamp = new Date().toISOString().slice(0, 10);
-    const file = await run(() => window.melcamu.savePath(`perfiles-melcamu7-${stamp}.melcamu`, FILTERS));
+    const base = selected.length === 1 ? selected[0].name.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'perfil' : 'perfiles-melcamu7';
+    const file = await run(() => window.melcamu.savePath(`${base}-${stamp}.melcamu`, FILTERS));
     if (!file) return;
     setBusy(true);
-    const r = await run(() => api.exportBackup(file, pass));
+    const r = await run(() => api.exportBackup(file, pass, selected.map((p) => p.id)));
     setBusy(false);
     if (r) {
-      toast(t('backup.exported', { n: r.profiles, size: size(r.bytes) }), 'ok');
+      toast(t(r.profiles === 1 ? 'backup.exportedOne' : 'backup.exported', { n: r.profiles, size: size(r.bytes) }), 'ok');
       onClose();
     }
   };
@@ -43,6 +77,7 @@ export function ExportDialog({ onClose }) {
       wide
       footer={
         <>
+          <span className="muted small footer-note">{t(selected.length === 1 ? 'backup.summaryOne' : 'backup.summary', { n: selected.length, size: size(bytes) })}</span>
           <button className="btn" onClick={onClose} disabled={busy}>
             {t('action.cancel')}
           </button>
@@ -53,22 +88,45 @@ export function ExportDialog({ onClose }) {
       }
     >
       <p className="help">{t('backup.exportHelp')}</p>
-      {info && (
-        <div className="backup-summary">
-          <strong>{t('backup.summary', { n: info.profiles, size: size(info.bytes) })}</strong>
-          {info.running.length > 0 && (
-            <div className="notice">
-              {t('backup.closeFirst', { names: info.running.join(', ') })}{' '}
-              <button className="btn btn-small" onClick={load}>
-                {t('backup.recheck')}
-              </button>
-            </div>
-          )}
+      <Field label={t('backup.which')}>
+        <div className="row">
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('profiles.search')} aria-label={t('profiles.search')} />
+          <button className="btn" onClick={toggleAll} disabled={!visible.length}>
+            {allOn ? t('ext.noneVisible') : t('ext.allVisible')}
+          </button>
+        </div>
+      </Field>
+      {info && list.length === 0 ? (
+        <p className="help">{t('backup.none')}</p>
+      ) : (
+        <div className="check-list assign-list">
+          {visible.map((p) => (
+            <label key={p.id} className="check">
+              <input type="checkbox" checked={chosen.has(p.id)} onChange={() => toggle(p.id)} />
+              <ProfileMark profile={p} size={16} />
+              <span>{p.name}</span>
+              {p.tags.map((tag) => (
+                <span key={tag} className="tag">
+                  {tag}
+                </span>
+              ))}
+              <span className="muted small spacer-left">{size(p.bytes)}</span>
+              {p.running && <span className="warn-text small">· {t('backup.isOpen')}</span>}
+            </label>
+          ))}
+        </div>
+      )}
+      {running.length > 0 && (
+        <div className="notice backup-notice">
+          {t('backup.closeFirst', { names: running.map((p) => p.name).join(', ') })}{' '}
+          <button className="btn btn-small" onClick={() => load(false)}>
+            {t('backup.recheck')}
+          </button>
         </div>
       )}
       <div className="form-grid two">
         <Field label={t('backup.password')} help={t('backup.passwordHelp')}>
-          <input type="password" value={pass} onChange={(e) => setPass(e.target.value)} autoComplete="new-password" autoFocus />
+          <input type="password" value={pass} onChange={(e) => setPass(e.target.value)} autoComplete="new-password" />
         </Field>
         <Field label={t('backup.password2')} help={pass2 && pass !== pass2 ? t('backup.mismatch') : null}>
           <input type="password" value={pass2} onChange={(e) => setPass2(e.target.value)} autoComplete="new-password" />

@@ -319,3 +319,5 @@ code { font-family: Consolas, 'SF Mono', Menlo, monospace; background: var(--bg)
 .assign-list .check { gap: 10px; }
 .backup-summary { display: flex; flex-direction: column; gap: 8px; }
 .backup-summary .notice { margin: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.spacer-left { margin-left: auto; }
+.backup-notice { margin: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
