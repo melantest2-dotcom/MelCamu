@@ -175,7 +175,6 @@ await browser.close(); // desconecta el script; el perfil sigue abierto
 - No hay integración continua (GitHub Actions) que ejecute las pruebas en cada cambio.
 - Nube (hoy el servidor solo escucha en `127.0.0.1:8787`, es decir, en este equipo):
     - Para compartir con un equipo hay que publicarlo en un servidor con dominio y HTTPS.
-- Nube:
     - Falta el controlador de almacenamiento S3/R2 (hoy se guarda en disco).
     - El límite de intentos de inicio de sesión vive en memoria, para una sola instancia.
     - Falta limpiar los bloques que ya no usa ninguna versión.
