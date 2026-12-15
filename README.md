@@ -168,8 +168,13 @@ await browser.close(); // desconecta el script; el perfil sigue abierto
 ## Pendientes conocidos
 
 - La biblioteca de huellas usa la base que trae Camoufox, que tiene pocos grupos de GPU (18 en Windows). La versión completa necesita una biblioteca propia y actualizada desde el servidor.
-- Las extensiones se instalan desde un archivo .xpi; todavía no hay búsqueda en el catálogo de complementos de Firefox.
-- Para el instalador hay que empaquetar un Node propio para el agente, firmar el código y descargar Camoufox durante la instalación.
+- Extensiones: hay un catálogo de recomendadas e instalación por enlace de addons.mozilla.org, pero no una búsqueda libre en la tienda. Los «Pixel Helper» de Meta y TikTok no existen para Firefox.
+- Sin probar con datos reales: instalar una extensión desde la tienda (solo con respuestas simuladas) y el botón «Cambiar IP» con un proveedor real.
+- La primera vez que se abre un perfil sale con el tema oscuro de Camoufox; desde la segunda, con el color del perfil en el marco.
+- Para el instalador hay que empaquetar un Node propio para el agente, firmar el código y descargar Camoufox durante la instalación. Hoy la app se abre con `MelCamu7.bat` y necesita Node instalado.
+- No hay integración continua (GitHub Actions) que ejecute las pruebas en cada cambio.
+- Nube (hoy el servidor solo escucha en `127.0.0.1:8787`, es decir, en este equipo):
+    - Para compartir con un equipo hay que publicarlo en un servidor con dominio y HTTPS.
 - Nube:
     - Falta el controlador de almacenamiento S3/R2 (hoy se guarda en disco).
     - El límite de intentos de inicio de sesión vive en memoria, para una sola instancia.
