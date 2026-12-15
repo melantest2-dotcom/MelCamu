@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 import { useI18n } from './i18n.js';
 
@@ -120,8 +121,9 @@ export function Modal({ title, onClose, children, footer, wide, xl }) {
 // ---------- menú de acciones ----------
 
 /**
- * Menú de acciones. Se dibuja con posición fija para que no lo recorte el recuadro de la tabla,
- * y se abre hacia arriba si no cabe debajo del botón.
+ * Menú de acciones. Se dibuja directamente en <body> (portal) con posición fija: dentro de la tabla
+ * lo recortaría su recuadro (con backdrop-filter, «fixed» queda relativo a la tabla). Se abre hacia
+ * arriba si no cabe debajo del botón y, si es más alto que la ventana, se desplaza.
  */
 export function Menu({ label = '⋯', items }) {
   const [pos, setPos] = useState(null); // null = cerrado
@@ -143,7 +145,7 @@ export function Menu({ label = '⋯', items }) {
     if (el && pos.top + el.offsetHeight > window.innerHeight - 8 && !pos.flipped) {
       setPos((p) => ({ ...p, top: Math.max(8, p.bottomEdge - el.offsetHeight), flipped: true }));
     }
-    const close = (e) => !ref.current?.contains(e.target) && setPos(null);
+    const close = (e) => !ref.current?.contains(e.target) && !listRef.current?.contains(e.target) && setPos(null);
     const closeNow = () => setPos(null);
     const onKey = (e) => e.key === 'Escape' && setPos(null);
     window.addEventListener('mousedown', close);
@@ -163,28 +165,30 @@ export function Menu({ label = '⋯', items }) {
       <button ref={btn} className="icon-btn" onClick={toggle} aria-haspopup="menu" aria-expanded={open}>
         {label}
       </button>
-      {open && (
-        <div ref={listRef} className="menu-list" role="menu" style={{ position: 'fixed', top: pos.top, right: pos.right }}>
-          {items.filter(Boolean).map((it) =>
-            it === '-' ? (
-              <hr key={Math.random()} />
-            ) : (
-              <button
-                key={it.label}
-                role="menuitem"
-                className={it.danger ? 'danger' : ''}
-                disabled={it.disabled}
-                onClick={() => {
-                  setPos(null);
-                  it.onClick();
-                }}
-              >
-                {it.label}
-              </button>
-            ),
-          )}
-        </div>
-      )}
+      {open &&
+        createPortal(
+          <div ref={listRef} className="menu-list" role="menu" style={{ position: 'fixed', top: pos.top, right: pos.right, maxHeight: 'calc(100vh - 16px)', overflowY: 'auto' }}>
+            {items.filter(Boolean).map((it) =>
+              it === '-' ? (
+                <hr key={Math.random()} />
+              ) : (
+                <button
+                  key={it.label}
+                  role="menuitem"
+                  className={it.danger ? 'danger' : ''}
+                  disabled={it.disabled}
+                  onClick={() => {
+                    setPos(null);
+                    it.onClick();
+                  }}
+                >
+                  {it.label}
+                </button>
+              ),
+            )}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
