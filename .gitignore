@@ -3,3 +3,7 @@ dist/
 out/
 .data/
 *.log
+
+# Instalador y copia del agente para empaquetar
+apps/desktop/build-res/
+apps/desktop/release/

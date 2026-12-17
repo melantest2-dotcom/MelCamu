@@ -5,7 +5,13 @@ const fs = require('node:fs');
 const os = require('node:os');
 const { spawn } = require('node:child_process');
 
-const AGENT_ENTRY = path.resolve(__dirname, '../../../packages/agent/src/index.js');
+// Instalado: el agente y su Node van en la carpeta de recursos (ver scripts/stage-agent.mjs).
+// En desarrollo, el agente del repositorio y el Node del sistema.
+const AGENT_ENTRY = app.isPackaged
+  ? path.join(process.resourcesPath, 'agent', 'src', 'index.js')
+  : path.resolve(__dirname, '../../../packages/agent/src/index.js');
+const AGENT_NODE = app.isPackaged ? path.join(process.resourcesPath, 'node', 'node.exe') : 'node';
+const { setupUpdates } = require('./updater.cjs');
 let agentProc = null;
 let agentInfo = null;
 let win = null;
@@ -65,7 +71,7 @@ async function startAgent() {
     return running;
   }
   return new Promise((resolve, reject) => {
-    const nodeBin = process.env.MELCAMU_NODE || 'node';
+    const nodeBin = process.env.MELCAMU_NODE || AGENT_NODE;
     agentProc = spawn(nodeBin, [AGENT_ENTRY], {
       env: { ...process.env, MELCAMU_EXIT_ON_STDIN_END: '1', MELCAMU_KEY_FROM_STDIN: '1' },
       stdio: ['pipe', 'pipe', 'pipe'],
@@ -168,6 +174,9 @@ ipcMain.handle('file:openPath', async (_e, { filters } = {}) => {
   return canceled || !filePaths[0] ? null : filePaths[0];
 });
 
+// Carpeta de Electron (preferencias de la interfaz, caché): siempre la misma, aunque cambie el nombre
+// del programa, para que una actualización no borre idioma ni espacio elegidos.
+app.setPath('userData', path.join(app.getPath('appData'), '@melcamu', 'desktop'));
 // Otra carpeta de datos (MELCAMU_DATA_DIR) es otra instalación: su propia copia de la app.
 if (process.env.MELCAMU_DATA_DIR) app.setPath('userData', path.join(process.env.MELCAMU_DATA_DIR, 'electron'));
 
@@ -193,6 +202,7 @@ app.whenReady().then(async () => {
     return;
   }
   createWindow();
+  setupUpdates({ getWindow: () => win, getAgent: () => agentInfo });
 });
 
 app.on('window-all-closed', () => app.quit());
