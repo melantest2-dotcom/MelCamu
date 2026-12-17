@@ -1,3 +1,4 @@
+import { ensureBrowser } from './browser-install.js';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -67,6 +68,8 @@ export async function startAgent({ port = Number(process.env.MELCAMU_PORT) || DE
     server.listen(port, '127.0.0.1', resolve);
   });
   const actualPort = server.address().port;
+  // Camoufox: si falta, se descarga ahora, sin bloquear la app (la interfaz muestra su estado).
+  ensureBrowser().catch((e) => console.error('[navegador] no se pudo instalar:', e.message));
   fs.writeFileSync(agentInfoFile(), JSON.stringify({ port: actualPort, apiKey, pid: process.pid }, null, 2), {
     mode: 0o600,
   });

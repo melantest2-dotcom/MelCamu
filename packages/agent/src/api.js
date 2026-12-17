@@ -1,6 +1,7 @@
 import http from 'node:http';
 import crypto from 'node:crypto';
 import { PRESETS } from './presets.js';
+import { browserState, ensureBrowser } from './browser-install.js';
 
 const MAX_BODY = 20 * 1024 * 1024;
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
@@ -49,6 +50,8 @@ export function createApi(service, { apiKey }) {
   }));
   route('POST', '/profiles/:id/cookies', ({ params, body }) => s.importCookies(params.id, body));
   route('GET', '/running', () => s.launcher.list());
+  route('GET', '/browser', () => browserState());
+  route('POST', '/browser/install', () => (ensureBrowser().catch(() => {}), browserState()));
   route('GET', '/profiles/:id/fingerprint', ({ params }) => s.fingerprintDetails(params.id));
   route('GET', '/fingerprint/options', async ({ query }) => {
     const { gpuOptions } = await import('./fingerprint.js');

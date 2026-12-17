@@ -1,6 +1,7 @@
 import { launchOptions } from 'camoufox-js';
 import { pickGpu, coherentCores, gpuCandidates, isAcceptable } from './gpu.js';
 import { sampleWebGL } from 'camoufox-js/dist/webgl/sample.js';
+import { ensureBrowser } from './browser-install.js';
 
 export const SUPPORTED_OS = ['windows', 'macos', 'linux'];
 
@@ -30,6 +31,7 @@ export async function generateFingerprint(os = 'windows') {
   if (!SUPPORTED_OS.includes(os)) throw new Error(`Sistema no soportado: ${os}`);
   // Pantallas comunes de escritorio: evita monitores ultra anchos poco creíbles.
   const screen = { minWidth: 1280, maxWidth: 2560, minHeight: 720, maxHeight: 1600 };
+  await ensureBrowser(); // la primera vez descarga Camoufox (ver browser-install.js)
   const gpu = pickGpu(os);
   const opts = await launchOptions({
     os,

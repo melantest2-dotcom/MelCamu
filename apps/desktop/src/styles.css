@@ -321,3 +321,4 @@ code { font-family: Consolas, 'SF Mono', Menlo, monospace; background: var(--bg)
 .backup-summary .notice { margin: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .spacer-left { margin-left: auto; }
 .backup-notice { margin: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.banner-info { background: rgba(47, 139, 255, 0.12); color: #bfe0ff; padding: 10px 20px; border-bottom: 1px solid var(--line-strong); }

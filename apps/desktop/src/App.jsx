@@ -37,6 +37,7 @@ function Main() {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState(null);
   const [agentDown, setAgentDown] = useState(false);
+  const [browser, setBrowser] = useState(null); // estado de Camoufox: installing | ready | error
   const [view, setView] = useState('home');
   const [intent, setIntent] = useState(null); // pedido de Inicio a Perfiles: nuevo, lote o búsqueda
   const go = (v, i = null) => {
@@ -117,6 +118,24 @@ function Main() {
       .catch((e) => setError(e.message));
     window.melcamu.onAgentExit(() => setAgentDown(true));
   }, [reload, reloadCloud]);
+
+  // Camoufox se descarga la primera vez: se muestra su estado hasta que esté listo.
+  useEffect(() => {
+    if (!ready) return;
+    let timer;
+    const poll = () =>
+      api
+        .browser()
+        .then((b) => {
+          setBrowser(b);
+          if (b.status !== 'ready') timer = setTimeout(poll, 3000);
+        })
+        .catch(() => {
+          timer = setTimeout(poll, 3000);
+        });
+    poll();
+    return () => clearTimeout(timer);
+  }, [ready]);
 
   // Al cambiar de espacio: carpetas y perfiles de ese espacio.
   useEffect(() => {
@@ -237,6 +256,8 @@ function Main() {
       </aside>
       <main className="content">
         {agentDown && <div className="banner-error">{t('agent.down')}</div>}
+        {browser?.status === 'installing' && <div className="banner-info">{t('browser.installing')}</div>}
+        {browser?.status === 'error' && <div className="banner-error">{t('browser.error', { error: browser.error || '' })}</div>}
         {view === 'home' && (
           <Home
             profiles={profiles}

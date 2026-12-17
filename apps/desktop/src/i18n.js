@@ -1,6 +1,8 @@
 import { createContext, useContext } from 'react';
 
 const es = {
+  'browser.installing': 'Preparando el navegador de los perfiles (Camoufox). Solo pasa la primera vez y puede tardar varios minutos según tu conexión. Puedes usar la app mientras tanto; al crear un perfil se espera a que termine.',
+  'browser.error': 'No se pudo preparar el navegador de los perfiles: {error}. Revisa tu conexión a internet y reinicia la app.',
   'home.actImport': 'Importar perfiles',
   'home.actExport': 'Exportar perfiles',
   'backup.exportTitle': 'Exportar perfiles para llevarlos a otro equipo',
@@ -351,6 +353,8 @@ const es = {
 };
 
 const en = {
+  'browser.installing': 'Preparing the profile browser (Camoufox). This only happens the first time and can take several minutes depending on your connection. You can keep using the app; creating a profile waits until it is done.',
+  'browser.error': 'Could not prepare the profile browser: {error}. Check your internet connection and restart the app.',
   'home.actImport': 'Import profiles',
   'home.actExport': 'Export profiles',
   'backup.exportTitle': 'Export profiles to move them to another computer',

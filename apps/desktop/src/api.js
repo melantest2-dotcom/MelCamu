@@ -29,6 +29,7 @@ export const api = {
   profiles: (query = {}) => call('GET', `/profiles${qs(query)}`),
   createProfile: (body) => call('POST', '/profiles', body),
   presets: () => call('GET', '/presets'),
+  browser: () => call('GET', '/browser'),
   bulkCreate: (body) => call('POST', '/profiles/bulk', body),
   updateProfile: (id, body) => call('PATCH', `/profiles/${id}`, body),
   trashProfile: (id) => call('DELETE', `/profiles/${id}`),
