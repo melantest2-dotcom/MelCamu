@@ -504,6 +504,47 @@ export function Activity({ profiles, space = 'local' }) {
 
 // ---------- configuración ----------
 
+/** Diagnóstico de conexión: comprueba cada pieza que necesita la app y muestra cuál falla y por qué. */
+function Diagnostics() {
+  const { t } = useI18n();
+  const [report, setReport] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    setBusy(true);
+    try {
+      setReport(await api.diagnostics());
+    } catch (e) {
+      setReport({ ok: false, results: [{ id: 'agent', label: t('diag.agent'), ok: false, detail: e.message }] });
+    }
+    setBusy(false);
+  };
+  return (
+    <div className="card">
+      <h3>{t('diag.title')}</h3>
+      <p className="help">{t('diag.help')}</p>
+      <div className="row">
+        <button className="btn btn-primary" onClick={run} disabled={busy}>
+          {busy ? t('diag.running') : t('diag.run')}
+        </button>
+        {report && <span className={report.ok ? 'ok-text' : 'warn-text'}>{report.ok ? t('diag.allOk') : t('diag.someFail')}</span>}
+      </div>
+      {report && (
+        <ul className="diag-list">
+          {report.results.map((r) => (
+            <li key={r.id} className={r.ok ? 'ok' : 'fail'}>
+              <span className="diag-mark">{r.ok ? '✓' : '✗'}</span>
+              <span>
+                <strong>{r.label}</strong>
+                <span className="muted small"> · {r.detail}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export function Settings() {
   const { t, lang, setLang } = useI18n();
   const toast = useToast();
@@ -533,6 +574,7 @@ await browser.close();`;
       <div className="toolbar">
         <h1>{t('nav.settings')}</h1>
       </div>
+      <Diagnostics />
       <div className="card">
         <h3>{t('settings.language')}</h3>
         <select value={lang} onChange={(e) => setLang(e.target.value)}>

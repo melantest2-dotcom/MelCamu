@@ -38,6 +38,7 @@ function Main() {
   const [error, setError] = useState(null);
   const [agentDown, setAgentDown] = useState(false);
   const [browser, setBrowser] = useState(null); // estado de Camoufox: installing | ready | error
+  const [diag, setDiag] = useState(null); // resultado del diagnóstico de conexión al arrancar
   const [view, setView] = useState('home');
   const [intent, setIntent] = useState(null); // pedido de Inicio a Perfiles: nuevo, lote o búsqueda
   const go = (v, i = null) => {
@@ -120,6 +121,7 @@ function Main() {
   }, [reload, reloadCloud]);
 
   // Camoufox se descarga la primera vez: se muestra su estado hasta que esté listo.
+  const diagDone = useRef(false);
   useEffect(() => {
     if (!ready) return;
     let timer;
@@ -129,6 +131,11 @@ function Main() {
         .then((b) => {
           setBrowser(b);
           if (b.status !== 'ready') timer = setTimeout(poll, 3000);
+          else if (!diagDone.current) {
+            // Una vez listo el navegador, se comprueba la conexión (y se descarga GeoIP si falta).
+            diagDone.current = true;
+            api.diagnostics().then(setDiag).catch(() => {});
+          }
         })
         .catch(() => {
           timer = setTimeout(poll, 3000);
@@ -258,6 +265,14 @@ function Main() {
         {agentDown && <div className="banner-error">{t('agent.down')}</div>}
         {browser?.status === 'installing' && <div className="banner-info">{t('browser.installing')}</div>}
         {browser?.status === 'error' && <div className="banner-error">{t('browser.error', { error: browser.error || '' })}</div>}
+        {diag && !diag.ok && (
+          <div className="banner-error">
+            {t('diag.banner', { names: diag.results.filter((r) => !r.ok).map((r) => r.label).join(', ') })}{' '}
+            <button className="link" onClick={() => setView('settings')}>
+              {t('diag.open')}
+            </button>
+          </div>
+        )}
         {view === 'home' && (
           <Home
             profiles={profiles}

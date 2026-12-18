@@ -1,6 +1,10 @@
 import { createContext, useContext } from 'react';
 
 const es = {
+  'diag.title': 'Diagnóstico de conexión',
+  'diag.help': 'Comprueba lo que necesita la app para abrir perfiles: el navegador, las descargas desde GitHub, la base de ubicación y el acceso a internet. Si algo falla, aquí verás qué y por qué.',
+  'diag.run': 'Comprobar conexión', 'diag.running': 'Comprobando…', 'diag.allOk': 'Todo está bien.', 'diag.someFail': 'Hay algo que no funciona; mira el detalle.',
+  'diag.agent': 'Agente local', 'diag.banner': 'Hay problemas de conexión: {names}.', 'diag.open': 'Ver diagnóstico',
   'browser.installing': 'Preparando el navegador de los perfiles (Camoufox). Solo pasa la primera vez y puede tardar varios minutos según tu conexión. Puedes usar la app mientras tanto; al crear un perfil se espera a que termine.',
   'browser.error': 'No se pudo preparar el navegador de los perfiles: {error}. Revisa tu conexión a internet y reinicia la app.',
   'home.actImport': 'Importar perfiles',
@@ -353,6 +357,10 @@ const es = {
 };
 
 const en = {
+  'diag.title': 'Connection check',
+  'diag.help': 'Checks what the app needs to open profiles: the browser, downloads from GitHub, the location database and internet access. If something fails, you will see what and why.',
+  'diag.run': 'Check connection', 'diag.running': 'Checking…', 'diag.allOk': 'Everything is fine.', 'diag.someFail': 'Something is not working; see the detail.',
+  'diag.agent': 'Local agent', 'diag.banner': 'There are connection problems: {names}.', 'diag.open': 'See diagnostics',
   'browser.installing': 'Preparing the profile browser (Camoufox). This only happens the first time and can take several minutes depending on your connection. You can keep using the app; creating a profile waits until it is done.',
   'browser.error': 'Could not prepare the profile browser: {error}. Check your internet connection and restart the app.',
   'home.actImport': 'Import profiles',
