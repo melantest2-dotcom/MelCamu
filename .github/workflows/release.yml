@@ -29,19 +29,23 @@ jobs:
           - { os: macos-15-intel, script: 'dist:mac', files: 'MelCamu7-*-x64.dmg MelCamu7-*-x64.zip MelCamu7-*-x64.*.blockmap latest-mac.yml' }
           - { os: ubuntu-latest, script: 'dist:linux', files: 'MelCamu7-*.AppImage latest-linux.yml' }
     runs-on: ${{ matrix.os }}
-    if: github.event_name == 'push' || github.event.inputs.plataforma == 'todas' || github.event.inputs.plataforma == matrix.os
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
-      - uses: actions/checkout@v4
+      - if: github.event_name == 'push' || github.event.inputs.plataforma == 'todas' || github.event.inputs.plataforma == matrix.os
+        uses: actions/checkout@v4
         with:
           ref: ${{ github.event_name == 'push' && env.TAG || '' }}
-      - uses: actions/setup-node@v4
+      - if: github.event_name == 'push' || github.event.inputs.plataforma == 'todas' || github.event.inputs.plataforma == matrix.os
+        uses: actions/setup-node@v4
         with:
           node-version: 22.23.2
-      - run: npm ci
-      - run: npm run ${{ matrix.script }} -w @melcamu/desktop
+      - if: github.event_name == 'push' || github.event.inputs.plataforma == 'todas' || github.event.inputs.plataforma == matrix.os
+        run: npm ci
+      - if: github.event_name == 'push' || github.event.inputs.plataforma == 'todas' || github.event.inputs.plataforma == matrix.os
+        run: npm run ${{ matrix.script }} -w @melcamu/desktop
       - name: Subir al release
+        if: github.event_name == 'push' || github.event.inputs.plataforma == 'todas' || github.event.inputs.plataforma == matrix.os
         shell: bash
         working-directory: apps/desktop/release
         env:
