@@ -11,7 +11,7 @@ import { ensureNormalBrowserUi, ensureWindowScript, NORMAL_UI_PREFS, WINDOW_KEYS
 import { firefox } from 'playwright-core';
 import { launchOptions } from 'camoufox-js';
 import { profileDataDir } from './paths.js';
-import { profileAdblock, profileBookmarks } from './presets.js';
+import { profileBookmarks } from './presets.js';
 import { playwrightProxy } from './proxy.js';
 
 /**
@@ -84,7 +84,6 @@ export class Launcher extends EventEmitter {
 
   async #launch(id, profile, proxy, headless) {
     const fp = profile.fingerprint;
-    const adblock = profileAdblock(profile);
     const hasBookmarks = profileBookmarks(profile).length > 0;
     // Complementos: identidad de la ventana (título y color) + extensiones del perfil.
     const addons = [writeIdentityAddon(profile, { maxSize: windowLimit(fp.config) })];
@@ -99,9 +98,8 @@ export class Launcher extends EventEmitter {
         os: fp.os,
         addons,
         firefox_user_prefs: { ...fp.prefs, ...NORMAL_UI_PREFS, ...toolbarPrefs(hasBookmarks) },
-        // uBlock Origin viene con Camoufox; en perfiles de anuncios (Facebook, TikTok...) rompe los
-        // administradores de anuncios y las pruebas del Píxel, así que se puede quitar por perfil.
-        exclude_addons: adblock ? [] : ['UBO'],
+        // uBlock Origin viene con Camoufox, pero no se usa: los bloqueadores se añaden como extensiones.
+        exclude_addons: ['UBO'],
         proxy: proxy ? playwrightProxy(proxy) : undefined,
         geoip: true, // zona horaria, idioma, geolocalización y WebRTC siguen a la IP de salida
         headless,

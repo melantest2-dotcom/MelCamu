@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage, screen } = require('electron');
 const crypto = require('node:crypto');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -115,6 +115,24 @@ async function startAgent() {
   });
 }
 
+/**
+ * Envía al agente el área útil de la pantalla principal, con la escala de Windows ya aplicada.
+ * Así las ventanas de los perfiles caben en la pantalla aunque la escala sea 125 % o 150 %.
+ */
+async function reportScreen() {
+  if (!agentInfo) return;
+  const { width, height } = screen.getPrimaryDisplay().workAreaSize;
+  try {
+    await fetch(`http://127.0.0.1:${agentInfo.port}/screen`, {
+      method: 'POST',
+      headers: { 'x-api-key': agentInfo.apiKey, 'content-type': 'application/json' },
+      body: JSON.stringify({ width, height }),
+    });
+  } catch {
+    /* el agente se reintenta al próximo cambio; mientras, usa su propia medida */
+  }
+}
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1360,
@@ -202,6 +220,8 @@ app.whenReady().then(async () => {
     return;
   }
   createWindow();
+  reportScreen();
+  screen.on('display-metrics-changed', reportScreen);
   setupUpdates({ getWindow: () => win, getAgent: () => agentInfo });
 });
 

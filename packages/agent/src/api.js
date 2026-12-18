@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import { PRESETS } from './presets.js';
 import { browserState, ensureBrowser } from './browser-install.js';
 import { runDiagnostics } from './diagnostics.js';
+import { setReportedWorkArea } from './browser.js';
 
 const MAX_BODY = 20 * 1024 * 1024;
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
@@ -53,6 +54,7 @@ export function createApi(service, { apiKey }) {
   route('GET', '/running', () => s.launcher.list());
   route('GET', '/browser', () => browserState());
   route('POST', '/diagnostics', () => runDiagnostics());
+  route('POST', '/screen', ({ body }) => setReportedWorkArea(body));
   route('POST', '/browser/install', () => (ensureBrowser().catch(() => {}), browserState()));
   route('GET', '/profiles/:id/fingerprint', ({ params }) => s.fingerprintDetails(params.id));
   route('GET', '/fingerprint/options', async ({ query }) => {

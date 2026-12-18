@@ -41,12 +41,12 @@ const TX = {
     tabs: { details: 'Detalles', proxy: 'Proxy', privacy: 'Privacidad y red', navigator: 'Navegador y Navigator', hardware: 'Hardware', extras: 'Cookies', other: 'Otros' },
     purpose: 'Uso del perfil', purposeDesc: 'Se elige al crear el perfil y se puede cambiar después. Se aplica la próxima vez que lo abras.',
     purposeOpts: {
-      general: ['General', 'Navegación normal, con el bloqueador uBlock Origin y sin marcadores.'],
-      facebook: ['Facebook Ads', 'Sin bloqueador. Marcadores: Facebook, BM, CP, Fans, Pagos y Calidad.'],
-      instagram: ['Instagram', 'Sin bloqueador. Marcadores: Instagram, Mensajes, Business Suite, CP y Calidad.'],
-      tiktok: ['TikTok', 'Sin bloqueador. Marcadores: TikTok, TikTok Studio, TikTok Ads, Business Center y TikTok Shop.'],
-      youtube: ['YouTube', 'Con bloqueador. Marcadores: YouTube, YouTube Studio, Gmail y Google Drive.'],
-      x: ['X (Twitter)', 'Con bloqueador. Marcadores: X, Mensajes, Notificaciones y X Ads.'],
+      general: ['General', 'Navegación normal y sin marcadores.'],
+      facebook: ['Facebook Ads', 'Marcadores: Facebook, BM, CP, Fans, Pagos y Calidad.'],
+      instagram: ['Instagram', 'Marcadores: Instagram, Mensajes, Business Suite, CP y Calidad.'],
+      tiktok: ['TikTok', 'Marcadores: TikTok, TikTok Studio, TikTok Ads, Business Center y TikTok Shop.'],
+      youtube: ['YouTube', 'Marcadores: YouTube, YouTube Studio, Gmail y Google Drive.'],
+      x: ['X (Twitter)', 'Marcadores: X, Mensajes, Notificaciones y X Ads.'],
     },
     bookmarks: 'Barra de marcadores', bookmarksDesc: 'Sale debajo del buscador. Al elegir un uso se llena con sus sitios; aquí puedes cambiar nombres, quitar o añadir cualquier sitio web.',
     bmTitle: 'Nombre', bmUrl: 'Dirección (ej. tiktok.com)', bmAdd: '+ Añadir sitio', bmEmpty: 'Sin marcadores.', bmRemove: 'Quitar',
@@ -120,12 +120,12 @@ const TX = {
     tabs: { details: 'Details', proxy: 'Proxy', privacy: 'Privacy & network', navigator: 'Browser & Navigator', hardware: 'Hardware', extras: 'Cookies', other: 'Other' },
     purpose: 'Profile use', purposeDesc: 'Chosen when creating the profile; you can change it later. Applies the next time you open it.',
     purposeOpts: {
-      general: ['General', 'Normal browsing, with the uBlock Origin blocker and no bookmarks.'],
-      facebook: ['Facebook Ads', 'No blocker. Bookmarks: Facebook, BM, Ads Manager, Pages, Payments and Quality.'],
-      instagram: ['Instagram', 'No blocker. Bookmarks: Instagram, Messages, Business Suite, Ads Manager and Quality.'],
-      tiktok: ['TikTok', 'No blocker. Bookmarks: TikTok, TikTok Studio, TikTok Ads, Business Center and TikTok Shop.'],
-      youtube: ['YouTube', 'With blocker. Bookmarks: YouTube, YouTube Studio, Gmail and Google Drive.'],
-      x: ['X (Twitter)', 'With blocker. Bookmarks: X, Messages, Notifications and X Ads.'],
+      general: ['General', 'Normal browsing and no bookmarks.'],
+      facebook: ['Facebook Ads', 'Bookmarks: Facebook, BM, Ads Manager, Pages, Payments and Quality.'],
+      instagram: ['Instagram', 'Bookmarks: Instagram, Messages, Business Suite, Ads Manager and Quality.'],
+      tiktok: ['TikTok', 'Bookmarks: TikTok, TikTok Studio, TikTok Ads, Business Center and TikTok Shop.'],
+      youtube: ['YouTube', 'Bookmarks: YouTube, YouTube Studio, Gmail and Google Drive.'],
+      x: ['X (Twitter)', 'Bookmarks: X, Messages, Notifications and X Ads.'],
     },
     bookmarks: 'Bookmarks bar', bookmarksDesc: 'Shown under the address bar. Picking a use fills it with its sites; here you can rename, remove or add any website.',
     bmTitle: 'Name', bmUrl: 'Address (e.g. tiktok.com)', bmAdd: '+ Add site', bmEmpty: 'No bookmarks.', bmRemove: 'Remove',
@@ -361,12 +361,6 @@ export function ProfileForm({ profile, folders, proxies, extensions = [], worksp
             </Section>
             <Section label={x.extensions} desc={x.extensionsDesc}>
               <div className="check-list ext-pick">
-                <label className="check">
-                  <input type="checkbox" checked={form.adblock} onChange={(e) => setForm((f) => ({ ...f, adblock: e.target.checked }))} />
-                  <span>
-                    uBlock Origin <span className="muted small">· {x.builtIn}</span>
-                  </span>
-                </label>
                 {extensions.map((e) => (
                   <label key={e.id} className="check">
                     <input

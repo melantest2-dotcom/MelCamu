@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { camoufoxPath, INSTALL_DIR } from 'camoufox-js/dist/pkgman.js';
+import { INSTALL_DIR } from 'camoufox-js/dist/pkgman.js';
 import { downloadMMDB } from 'camoufox-js/dist/locale.js';
 import { publicIP } from 'camoufox-js/dist/ip.js';
 import { dataDir } from './paths.js';
@@ -49,15 +49,6 @@ const CHECKS = [
     run: async () => {
       if (browserState().status !== 'ready') await withTimeout(ensureBrowser(), 15 * 60 * 1000, 'descarga de Camoufox');
       return 'instalado';
-    },
-  },
-  {
-    id: 'addon',
-    label: 'Bloqueador uBlock Origin incluido',
-    run: async () => {
-      const dir = path.join(camoufoxPath(false).toString(), 'addons', 'UBO');
-      if (!fs.existsSync(path.join(dir, 'manifest.json'))) throw new Error('falta en la instalación del navegador');
-      return 'incluido';
     },
   },
   {

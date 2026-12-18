@@ -4,8 +4,24 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 let workArea;
+let reported = null;
+
+/**
+ * Zona útil de la pantalla principal, en píxeles «de la app» (los mismos que usa Electron, con la
+ * escala de Windows ya aplicada). La app la envía al agente; si no llega, se mide con PowerShell,
+ * que no tiene en cuenta la escala y puede dar un tamaño mayor del real.
+ */
+export function setReportedWorkArea({ width, height }) {
+  const w = Math.round(Number(width));
+  const h = Math.round(Number(height));
+  if (!(w >= 300 && w <= 10000 && h >= 300 && h <= 10000)) throw new Error('Tamaño de pantalla no válido');
+  reported = { width: w, height: h };
+  return reported;
+}
+
 /** Zona útil de la pantalla real (sin barra de tareas). Solo Windows por ahora; si no, null. */
 export function realWorkArea() {
+  if (reported) return reported;
   if (workArea !== undefined) return workArea;
   workArea = null;
   if (process.platform === 'win32') {

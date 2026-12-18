@@ -55,3 +55,12 @@ test('camoufox.cfg recibe el código de ventana una sola vez y guarda el origina
   assert.equal(withWindowScript(once), once);
   assert.equal(fs.readFileSync(`${cfg}.camoufox`, 'utf8'), '// cabecera\ndefaultPref("a", 1);\n');
 });
+
+test('el área útil que envía la app limita la ventana; tamaños absurdos se rechazan', async () => {
+  const { setReportedWorkArea, windowLimit } = await import('../src/browser.js');
+  assert.deepEqual(setReportedWorkArea({ width: 1366, height: 720 }), { width: 1366, height: 720 });
+  assert.deepEqual(windowLimit({}), { width: 1366, height: 720 });
+  assert.throws(() => setReportedWorkArea({ width: 0, height: 720 }), /no válido/);
+  assert.throws(() => setReportedWorkArea({ width: 'x', height: 720 }), /no válido/);
+  setReportedWorkArea({ width: 1000, height: 600 }); // deja el valor de prueba limpio
+});
