@@ -1,4 +1,5 @@
-# Compila los instaladores de Windows, macOS y Linux y los sube al release de esa versión.
+# Compila los instaladores de macOS y Linux (el de Windows se compila en el PC: `npm run dist` en
+# apps/desktop; en el runner de Windows better-sqlite3 intenta compilarse y falla) y los sube al release de esa versión.
 # Se lanza al crear una etiqueta v* (por ejemplo v0.1.5) o a mano desde la pestaña Actions
 # indicando la etiqueta de un release que ya exista.
 name: Instaladores
@@ -12,7 +13,7 @@ on:
         description: 'Etiqueta del release (por ejemplo v0.1.4)'
         required: true
       plataforma:
-        description: 'Qué compilar a mano: todas, windows-latest, macos-latest, macos-15-intel o ubuntu-latest'
+        description: 'Qué compilar a mano: todas, macos-latest, macos-15-intel o ubuntu-latest'
         default: 'todas'
 
 permissions:
@@ -24,7 +25,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest, script: 'dist:win', files: 'MelCamu7-Setup-*.exe MelCamu7-Setup-*.exe.blockmap latest.yml' }
           - { os: macos-latest, script: 'dist:mac', files: 'MelCamu7-*-arm64.dmg MelCamu7-*-arm64.zip MelCamu7-*-arm64.*.blockmap latest-mac.yml' }
           - { os: macos-15-intel, script: 'dist:mac', files: 'MelCamu7-*-x64.dmg MelCamu7-*-x64.zip MelCamu7-*-x64.*.blockmap latest-mac.yml' }
           - { os: ubuntu-latest, script: 'dist:linux', files: 'MelCamu7-*.AppImage latest-linux.yml' }
