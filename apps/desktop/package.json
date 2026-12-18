@@ -15,6 +15,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0",
+    "rcedit": "^5.0.2",
     "vite": "^8.4.3"
   },
   "dependencies": {
@@ -51,6 +52,7 @@
       }
     ],
     "asar": true,
+    "afterPack": "scripts/after-pack.cjs",
     "npmRebuild": false,
     "win": {
       "target": [
@@ -62,6 +64,7 @@
         }
       ],
       "signAndEditExecutable": false,
+      "icon": "build/icon.ico",
       "artifactName": "MelCamu7-Setup-${version}.${ext}"
     },
     "nsis": {
@@ -71,6 +74,9 @@
       "deleteAppDataOnUninstall": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
       "shortcutName": "MelCamu7",
       "uninstallDisplayName": "MelCamu7"
     },

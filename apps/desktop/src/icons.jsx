@@ -1,3 +1,4 @@
+import logoUrl from './assets/logo.png';
 /** Íconos de línea (24×24, trazo actual). Decorativos: llevan aria-hidden. */
 const PATHS = {
   home: 'M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-5.5h3V20h5V9.5',
@@ -30,19 +31,9 @@ export function Icon({ name, size = 18, className = '' }) {
   );
 }
 
-/** Logotipo: una «M» con degradado azul. */
+/** Logotipo: el lobo de MelCamu. */
 export function Logo({ size = 34 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
-      <defs>
-        <linearGradient id="mc-logo" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#7cc4ff" />
-          <stop offset="1" stopColor="#1f6bff" />
-        </linearGradient>
-      </defs>
-      <path d="M6 38V12.5c0-2.6 3.2-3.8 4.9-1.8L24 26l13.1-15.3c1.7-2 4.9-.8 4.9 1.8V38" fill="none" stroke="url(#mc-logo)" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <img src={logoUrl} width={size} height={size} alt="" aria-hidden="true" draggable={false} />;
 }
 
 /**

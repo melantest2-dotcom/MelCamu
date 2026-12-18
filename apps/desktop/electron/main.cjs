@@ -140,6 +140,7 @@ function createWindow() {
     minWidth: 1000,
     minHeight: 640,
     title: 'MelCamu7',
+    icon: path.join(__dirname, 'icon.png'),
     backgroundColor: '#0f1115',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
