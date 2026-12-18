@@ -1,0 +1,49 @@
+# Compila los instaladores de Windows, macOS y Linux y los sube al release de esa versión.
+# Se lanza al crear una etiqueta v* (por ejemplo v0.1.5) o a mano desde la pestaña Actions
+# indicando la etiqueta de un release que ya exista.
+name: Instaladores
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Etiqueta del release (por ejemplo v0.1.4)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, script: 'dist:win', files: 'MelCamu7-Setup-*.exe MelCamu7-Setup-*.exe.blockmap latest.yml' }
+          - { os: macos-latest, script: 'dist:mac', files: 'MelCamu7-*-arm64.dmg MelCamu7-*-arm64.zip MelCamu7-*-arm64.*.blockmap latest-mac.yml' }
+          - { os: macos-15-intel, script: 'dist:mac', files: 'MelCamu7-*-x64.dmg MelCamu7-*-x64.zip MelCamu7-*-x64.*.blockmap latest-mac.yml' }
+          - { os: ubuntu-latest, script: 'dist:linux', files: 'MelCamu7-*.AppImage latest-linux.yml' }
+    runs-on: ${{ matrix.os }}
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run ${{ matrix.script }} -w @melcamu/desktop
+      - name: Subir al release
+        shell: bash
+        working-directory: apps/desktop/release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "MelCamu7 ${TAG#v}" --notes "Versión ${TAG#v}"
+          for pattern in ${{ matrix.files }}; do
+            for f in $pattern; do [ -f "$f" ] && gh release upload "$TAG" "$f" --clobber; done
+          done

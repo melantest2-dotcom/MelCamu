@@ -1,7 +1,7 @@
 // Prepara lo que el instalador lleva junto a la app (apps/desktop/build-res):
 //   agent/        código del agente (src + package.json)
 //   node_modules/ sus dependencias de producción, con las versiones exactas del package-lock.json
-//   node/node.exe el Node que ejecuta el agente (los módulos nativos, como better-sqlite3, lo necesitan)
+//   node/node(.exe) el Node que ejecuta el agente (los módulos nativos, como better-sqlite3, lo necesitan)
 // Las dependencias se instalan en una carpeta temporal con `npm ci`, para no tocar las del repositorio.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -35,7 +35,7 @@ fs.cpSync(path.join(repo, 'packages/agent/src'), path.join(out, 'agent/src'), { 
 fs.copyFileSync(path.join(repo, 'packages/agent/package.json'), path.join(out, 'agent/package.json'));
 
 // 3) Node que ejecuta el agente: el mismo con el que se lanza este script.
-fs.copyFileSync(process.execPath, path.join(out, 'node/node.exe'));
+fs.copyFileSync(process.execPath, path.join(out, 'node', process.platform === 'win32' ? 'node.exe' : 'node'));
 
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`Agente preparado en ${out}`);

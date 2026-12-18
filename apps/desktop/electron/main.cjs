@@ -10,7 +10,7 @@ const { spawn } = require('node:child_process');
 const AGENT_ENTRY = app.isPackaged
   ? path.join(process.resourcesPath, 'agent', 'src', 'index.js')
   : path.resolve(__dirname, '../../../packages/agent/src/index.js');
-const AGENT_NODE = app.isPackaged ? path.join(process.resourcesPath, 'node', 'node.exe') : 'node';
+const AGENT_NODE = app.isPackaged ? path.join(process.resourcesPath, 'node', process.platform === 'win32' ? 'node.exe' : 'node') : 'node';
 const { setupUpdates } = require('./updater.cjs');
 let agentProc = null;
 let agentInfo = null;
