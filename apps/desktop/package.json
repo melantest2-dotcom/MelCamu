@@ -112,6 +112,7 @@
       "artifactName": "MelCamu7-${version}-${arch}.${ext}"
     },
     "linux": {
+      "executableName": "melcamu7",
       "category": "Utility",
       "icon": "build/icon.png",
       "target": [
