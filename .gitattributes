@@ -1,0 +1,9 @@
+# Texto en el repositorio siempre con finales de línea LF; cada sistema lo abre como necesite.
+* text=auto eol=lf
+*.exe binary
+*.dmg binary
+*.zip binary
+*.png binary
+*.ico binary
+*.node binary
+*.blockmap binary
