@@ -167,7 +167,8 @@ await browser.close(); // desconecta el script; el perfil sigue abierto
 
 ## Pendientes conocidos
 
-- Actualización automática: el repositorio es privado, así que la app no puede bajar las versiones nuevas desde GitHub. Por ahora hay que descargar el instalador nuevo del release privado y ejecutarlo encima; los datos se conservan. Para que se actualice sola hay que hacer público el repositorio o usar uno público solo para las versiones.
+- Actualización automática: la app busca versiones nuevas en los releases públicos de GitHub y pregunta antes de reiniciar. Falta probarla de punta a punta con un release real (solo está probada con un servidor local).
+- Instalador de Windows sin firmar (Windows muestra «editor desconocido»). Hace falta un certificado de firma de código; está pospuesto.
 - Después de actualizarse, la app no se vuelve a abrir sola.
 - La biblioteca de huellas usa la base que trae Camoufox, que tiene pocos grupos de GPU (18 en Windows). La versión completa necesita una biblioteca propia y actualizada desde el servidor.
 - Extensiones: hay un catálogo de recomendadas e instalación por enlace de addons.mozilla.org, pero no una búsqueda libre en la tienda. Los «Pixel Helper» de Meta y TikTok no existen para Firefox.
