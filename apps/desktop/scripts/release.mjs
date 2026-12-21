@@ -21,12 +21,14 @@ const die = (msg) => {
   console.error(`\n✗ ${msg}`);
   process.exit(1);
 };
+// Solo npm (npm.cmd en Windows) necesita shell; con shell los argumentos con espacios se parten.
+const needsShell = (cmd) => process.platform === 'win32' && cmd === 'npm';
 const run = (cmd, argv, cwd = repo, opts = {}) => {
-  const r = spawnSync(cmd, argv, { cwd, stdio: opts.quiet ? 'pipe' : 'inherit', shell: process.platform === 'win32', encoding: 'utf8' });
+  const r = spawnSync(cmd, argv, { cwd, stdio: opts.quiet ? 'pipe' : 'inherit', shell: needsShell(cmd), encoding: 'utf8' });
   if (r.status !== 0 && !opts.allowFail) die(`falló: ${cmd} ${argv.join(' ')}`);
   return r;
 };
-const out = (cmd, argv, cwd = repo) => spawnSync(cmd, argv, { cwd, encoding: 'utf8', shell: process.platform === 'win32' }).stdout.trim();
+const out = (cmd, argv, cwd = repo) => spawnSync(cmd, argv, { cwd, encoding: 'utf8', shell: needsShell(cmd) }).stdout.trim();
 
 if (!version || !/^\d+\.\d+\.\d+$/.test(version)) die('indica la versión, por ejemplo: node scripts/release.mjs 0.1.4');
 const tag = `v${version}`;
