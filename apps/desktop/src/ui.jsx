@@ -168,9 +168,9 @@ export function Menu({ label = '⋯', items }) {
       {open &&
         createPortal(
           <div ref={listRef} className="menu-list" role="menu" style={{ position: 'fixed', top: pos.top, right: pos.right, maxHeight: 'calc(100vh - 16px)', overflowY: 'auto' }}>
-            {items.filter(Boolean).map((it) =>
+            {items.filter(Boolean).map((it, i) =>
               it === '-' ? (
-                <hr key={Math.random()} />
+                <hr key={`sep-${i}`} />
               ) : (
                 <button
                   key={it.label}

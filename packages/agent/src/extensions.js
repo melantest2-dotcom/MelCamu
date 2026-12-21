@@ -33,7 +33,7 @@ export function unpackXpi(buffer, id) {
   if (!manifestEntry) throw new Error('El .xpi no tiene manifest.json en la raíz');
   let manifest;
   try {
-    manifest = JSON.parse(manifestEntry.getData().toString('utf8').replace(/^﻿/, ''));
+    manifest = JSON.parse(manifestEntry.getData().toString('utf8').replace(/^\uFEFF/, ''));
   } catch {
     throw new Error('manifest.json inválido');
   }
