@@ -149,6 +149,9 @@ function createWindow() {
       sandbox: true,
     },
   });
+  // Sin la barra «File / Edit / View / Window» de Electron. En macOS el menú de la app se queda: ahí
+  // viven Salir y los atajos de copiar y pegar.
+  if (process.platform !== 'darwin') win.removeMenu();
   // Los enlaces externos se abren en el navegador del sistema, nunca dentro de la app.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//.test(url)) shell.openExternal(url);
