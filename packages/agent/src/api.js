@@ -8,6 +8,18 @@ import { setReportedWorkArea } from './browser.js';
 const MAX_BODY = 20 * 1024 * 1024;
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 
+/** La app de escritorio llama desde file:// (origen «null») o desde el servidor de desarrollo local; ninguna página web. */
+const allowedOrigin = (origin) => {
+  if (!origin) return true; // llamadas sin navegador (scripts, el proceso principal de Electron)
+  if (origin === 'null') return true;
+  try {
+    const u = new URL(origin);
+    return u.protocol === 'http:' && LOCAL_HOSTS.has(u.hostname);
+  } catch {
+    return false;
+  }
+};
+
 /**
  * API local en 127.0.0.1. Exige la clave del agente en `X-API-Key` o `Authorization: Bearer`.
  * Rechaza otros encabezados Host para evitar ataques de DNS rebinding desde páginas web.
@@ -140,7 +152,9 @@ export function createApi(service, { apiKey }) {
     const send = (status, payload) => {
       res.writeHead(status, {
         'content-type': 'application/json; charset=utf-8',
-        'access-control-allow-origin': '*',
+        ...(req.headers.origin ? { 'access-control-allow-origin': req.headers.origin, vary: 'Origin' } : {}),
+        'cache-control': 'no-store',
+        'x-content-type-options': 'nosniff',
         'access-control-allow-headers': 'content-type, x-api-key, authorization',
         'access-control-allow-methods': 'GET, POST, PATCH, PUT, DELETE, OPTIONS',
       });
@@ -149,6 +163,7 @@ export function createApi(service, { apiKey }) {
     try {
       const host = String(req.headers.host || '').replace(/:\d+$/, '');
       if (!LOCAL_HOSTS.has(host)) return send(403, { error: 'Host no permitido' });
+      if (!allowedOrigin(req.headers.origin)) return send(403, { error: 'Origen no permitido' });
       if (req.method === 'OPTIONS') return send(204);
       if (!authorized(req)) return send(401, { error: 'Clave de API inválida' });
 

@@ -27,9 +27,22 @@ const fail = (status, message, extra) => {
  * API de MelCamu7 Cloud. El servidor guarda cuentas, permisos y datos CIFRADOS: nunca recibe la
  * contraseña ni las claves. Ver docs en README («Nube»).
  */
-export function buildApp({ db, storage, serverSecret, logger = false, lockTtlSeconds = LOCK_TTL_S, requireOwner2fa = true }) {
+export function buildApp({ db, storage, serverSecret, logger = false, lockTtlSeconds = LOCK_TTL_S, requireOwner2fa = true, trustProxy = false }) {
   if (!serverSecret || serverSecret.length < 16) throw new Error('serverSecret debe tener al menos 16 caracteres');
-  const app = Fastify({ logger, bodyLimit: 2 * 1024 * 1024, trustProxy: true });
+  const app = Fastify({ logger, bodyLimit: 2 * 1024 * 1024, trustProxy });
+
+  // Cabeceras de seguridad en todas las respuestas (es una API: nunca debe mostrarse como página ni guardarse en caché).
+  app.addHook('onSend', async (_req, reply, payload) => {
+    reply.headers({
+      'x-content-type-options': 'nosniff',
+      'x-frame-options': 'DENY',
+      'referrer-policy': 'no-referrer',
+      'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
+      'strict-transport-security': 'max-age=31536000; includeSubDomains',
+      'cache-control': 'no-store',
+    });
+    return payload;
+  });
 
   app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer', bodyLimit: MAX_CHUNK + 1024 }, (_req, body, done) =>
     done(null, body),
@@ -97,13 +110,30 @@ export function buildApp({ db, storage, serverSecret, logger = false, lockTtlSec
     return crypto.timingSafeEqual(Buffer.from(got), Buffer.from(expected));
   }
 
-  // Intentos de inicio de sesión por correo + IP (en memoria; suficiente para una instancia).
+  // Límite de intentos (en memoria; suficiente para una instancia). Ventana de 15 minutos.
+  const WINDOW_MS = 15 * 60 * 1000;
+  const MAX_TRACKED = 10_000;
   const attempts = new Map();
-  const tooMany = (key) => {
+  const recent = (key) => {
     const now = Date.now();
-    const a = (attempts.get(key) || []).filter((t) => now - t < 15 * 60 * 1000);
+    const a = (attempts.get(key) || []).filter((t) => now - t < WINDOW_MS);
+    if (a.length) attempts.set(key, a);
+    else attempts.delete(key);
+    return a;
+  };
+  const tooMany = (key, max = 10) => recent(key).length >= max;
+  const noteAttempt = (key) => {
+    const a = recent(key);
+    a.push(Date.now());
     attempts.set(key, a);
-    return a.length >= 10;
+    // Sin esto, un atacante con correos distintos haría crecer el mapa sin fin.
+    if (attempts.size > MAX_TRACKED) {
+      for (const k of attempts.keys()) recent(k);
+      for (const k of attempts.keys()) {
+        if (attempts.size <= MAX_TRACKED / 2) break;
+        attempts.delete(k);
+      }
+    }
   };
 
   async function newSession(userId, deviceName) {
@@ -186,6 +216,9 @@ export function buildApp({ db, storage, serverSecret, logger = false, lockTtlSec
 
   app.post('/v1/auth/register', { config: { public: true } }, async (req) => {
     const b = req.body || {};
+    // Máximo de cuentas nuevas por IP en cada ventana (evita crear cuentas en masa).
+    if (tooMany(`reg|${req.ip}`, 30)) fail(429, 'Demasiados registros desde esta dirección. Espera 15 minutos.');
+    noteAttempt(`reg|${req.ip}`);
     const email = normEmail(b.email);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail(400, 'Correo inválido');
     if (typeof b.authHash !== 'string' || b.authHash.length < 32) fail(400, 'authHash inválido');
@@ -205,16 +238,21 @@ export function buildApp({ db, storage, serverSecret, logger = false, lockTtlSec
   app.post('/v1/auth/login', { config: { public: true } }, async (req) => {
     const email = normEmail(req.body?.email);
     const key = `${email}|${req.ip}`;
-    if (tooMany(key)) fail(429, 'Demasiados intentos. Espera 15 minutos.');
+    const ipKey = `ip|${req.ip}`; // además del par correo+IP: una IP que prueba muchos correos
+    if (tooMany(key) || tooMany(ipKey, 60)) fail(429, 'Demasiados intentos. Espera 15 minutos.');
     const u = await one('SELECT * FROM users WHERE email = $1', [email]);
+    // Si el correo no existe se hace el mismo cálculo que si existiera, para que el tiempo no lo delate.
+    if (!u) await hashAuth(String(req.body?.authHash ?? ''), 'AAAAAAAAAAAAAAAAAAAAAA==');
     if (!u || !(await verifyAuth(req.body?.authHash, u.auth_hash))) {
-      attempts.get(key).push(Date.now());
+      noteAttempt(key);
+      noteAttempt(ipKey);
       fail(401, 'Correo o contraseña incorrectos');
     }
     if (u.totp_enabled) {
       if (!req.body?.totp) fail(401, 'Escribe el código de tu app de autenticación', { code: 'TWO_FACTOR_REQUIRED' });
       if (!(await checkSecondFactor(u, req.body.totp))) {
-        attempts.get(key).push(Date.now());
+        noteAttempt(key);
+        noteAttempt(ipKey);
         fail(401, 'Código de verificación incorrecto', { code: 'TWO_FACTOR_INVALID' });
       }
     }

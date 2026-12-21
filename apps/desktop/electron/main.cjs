@@ -157,6 +157,14 @@ function createWindow() {
     if (/^https?:\/\//.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
+  // La ventana nunca navega fuera de la app (ni por un enlace ni por una redirección).
+  win.webContents.on('will-navigate', (e, url) => {
+    const dev = process.env.VITE_DEV_URL;
+    if (url.startsWith('file://') || (dev && url.startsWith(dev))) return;
+    e.preventDefault();
+  });
+  // Sin permisos de cámara, micrófono, ubicación ni notificaciones para la interfaz.
+  win.webContents.session.setPermissionRequestHandler((_wc, _permission, cb) => cb(false));
   if (process.env.VITE_DEV_URL) win.loadURL(process.env.VITE_DEV_URL);
   else win.loadFile(path.join(__dirname, '../dist/index.html'));
 }

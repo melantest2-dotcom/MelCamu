@@ -233,3 +233,25 @@ test('inicio de sesión con verificación en dos pasos y códigos de recuperaci�
   await eva.c.post('/v1/auth/2fa/disable', { code: recoveryCodes[1] });
   assert.ok((await login()).token);
 });
+
+test('falsificar X-Forwarded-For no evita el límite de intentos de inicio de sesión', async () => {
+  const email = 'fuerza-bruta@example.com';
+  const codes = [];
+  for (let i = 0; i < 12; i++) {
+    const r = await fetch(`${server.url}/v1/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': `10.9.8.${i}` },
+      body: JSON.stringify({ email, authHash: 'x'.repeat(40) }),
+    });
+    codes.push(r.status);
+  }
+  assert.deepEqual(codes.slice(0, 10), Array(10).fill(401));
+  assert.equal(codes[10], 429);
+});
+
+test('las respuestas llevan cabeceras de seguridad', async () => {
+  const r = await fetch(`${server.url}/v1/me`);
+  assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(r.headers.get('cache-control'), 'no-store');
+  assert.match(r.headers.get('content-security-policy'), /default-src 'none'/);
+});

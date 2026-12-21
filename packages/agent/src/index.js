@@ -8,6 +8,7 @@ import { Service } from './service.js';
 import { createApi } from './api.js';
 import { Cloud } from './cloud/index.js';
 import { dbFile, agentInfoFile, dataDir } from './paths.js';
+import { storeKeys } from './secrets.js';
 
 export const DEFAULT_PORT = 50325;
 
@@ -55,7 +56,7 @@ function readDeviceKeyFromStdin(timeoutMs = 5000) {
 }
 
 export async function startAgent({ port = Number(process.env.MELCAMU_PORT) || DEFAULT_PORT, deviceKey = null } = {}) {
-  const store = new Store(dbFile());
+  const store = new Store(dbFile(), { keys: storeKeys(deviceKey) });
   const launcher = new Launcher(store);
   const cloud = new Cloud(store, { deviceKey });
   const service = new Service(store, launcher, cloud);

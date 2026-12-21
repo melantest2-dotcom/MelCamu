@@ -35,6 +35,12 @@ npm run server
 
 En desarrollo el servidor usa PGlite (Postgres embebido) y guarda todo en `packages/server/.data`. En producción usa `DATABASE_URL=postgres://…`, `SERVER_SECRET`, `STORAGE_DIR` y HTTPS delante; la app rechaza servidores remotos sin `https://`.
 
+Si el servidor va detrás de un proxy inverso de confianza (Nginx, Caddy…), define `TRUST_PROXY=true` para que use la IP real del cliente en el límite de intentos. Sin esa variable ignora `X-Forwarded-For`, porque cualquiera podría falsificarlo y saltarse el límite.
+
+### Seguridad de las credenciales locales
+
+Las contraseñas de proxy y el token de sesión de la nube se guardan cifradas (AES-256-GCM) en `db.json`. Con la app de escritorio, la clave está en el almacén seguro del sistema (DPAPI en Windows, Llavero en macOS). Si el agente corre solo (`npm run agent`), usa `cloud-device.key`, un archivo que solo debe poder leer tu usuario. Al actualizar, los datos antiguos en texto plano se cifran solos la primera vez que arranca el agente.
+
 Para usar solo el agente, sin la interfaz:
 
 ```powershell
